@@ -24,6 +24,7 @@ import { textStream } from './stream/text-stream.js';
  * @property {Record<string, (value: string) => any>} [parse] Object of
  *  column parsing options. The object keys should be column names. The object
  *  values should be parsing functions that transform values upon input.
+ *  Empty fields become null and are not passed to custom parsers.
  */
 
 /**

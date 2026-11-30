@@ -138,7 +138,7 @@ When invoked in the browser, the [Fetch API](https://developer.mozilla.org/en-US
   * *comment* (`string`): A string used to identify comment lines. Any lines that start with the comment pattern are skipped.
   * *autoType* (`true`): Boolean flag (default `true`) for automatic type inference.
   * *autoMax* (`number`): Maximum number of initial rows (default `1000`) to use for type inference.
-  * *parse* (`Record<string, function>`): Object of column parsing options. The object keys should be column names. The object values should be parsing functions to invoke to transform values upon input.
+  * *parse* (`Record<string, function>`): Object of column parsing options. The object keys should be column names. The object values should be parsing functions to invoke to transform values upon input. Empty fields become `null` and are not passed to custom parsers.
 
 *Examples*
 
@@ -274,7 +274,7 @@ This method performs parsing only. To specify a URL or file to load, use [loadCS
   * *comment* (`string`): A string used to identify comment lines. Any lines that start with the comment pattern are skipped.
   * *autoType* (`true`): Boolean flag (default `true`) for automatic type inference.
   * *autoMax* (`number`): Maximum number of initial rows (default `1000`) to use for type inference.
-  * *parse* (`Record<string, function>`): Object of column parsing options. The object keys should be column names. The object values should be parsing functions to invoke to transform values upon input.
+  * *parse* (`Record<string, function>`): Object of column parsing options. The object keys should be column names. The object values should be parsing functions to invoke to transform values upon input. Empty fields become `null` and are not passed to custom parsers.
 
 *Examples*
 
@@ -298,6 +298,13 @@ aq.fromCSV('# a comment\na,b\n1,2\n3,4', { skip: 1 })
 // override autoType with custom parser for column 'a'
 // akin to table({ a: ['00152', '30219'], b: [2, 4] })
 aq.fromCSV('a,b\n00152,2\n30219,4', { parse: { a: String } })
+```
+
+```js
+// fill missing checkbox values after parsing the non-empty fields
+// akin to table({ checked: [true, false, true] })
+aq.fromCSV('checked\n1\n\n1', { parse: { checked: v => v === '1' } })
+  .derive({ checked: d => d.checked ?? false })
 ```
 
 ```js
@@ -448,7 +455,7 @@ This method performs parsing only. To specify a URL or file to load, use [loadCS
   * *comment* (`string`): A string used to identify comment lines. Any lines that start with the comment pattern are skipped.
   * *autoType* (`true`): Boolean flag (default `true`) for automatic type inference.
   * *autoMax* (`number`): Maximum number of initial rows (default `1000`) to use for type inference.
-  * *parse* (`Record<string, function>`): Object of column parsing options. The object keys should be column names. The object values should be parsing functions to invoke to transform values upon input.
+  * *parse* (`Record<string, function>`): Object of column parsing options. The object keys should be column names. The object values should be parsing functions to invoke to transform values upon input. Empty fields become `null` and are not passed to custom parsers.
 
 ```js
 // parse CSV from a compressed input stream
