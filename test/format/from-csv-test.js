@@ -31,6 +31,21 @@ csvTests(
   (csv, opt) => fromCSVStream(textStream(csv, 65_536), opt)
 );
 
+describe('fromCSVStream', () => {
+  it('skips empty fields after the initial inference batch', async () => {
+    const calls = [];
+    const result = await fromCSVStream(textStream('checked\n1\n\n0\n""\n1', 3), {
+      autoMax: 1,
+      parse: { checked: value => {
+        calls.push(value);
+        return value === '1';
+      } }
+    });
+    assert.deepEqual(calls, ['1', '0', '1']);
+    tableEqual(result, { checked: [true, null, false, null, true] });
+  });
+});
+
 function csvTests(name, parseCSV) {
   describe(name, () => {
     it('parses delimited text', async () => {
@@ -81,6 +96,24 @@ function csvTests(name, parseCSV) {
       const table = await parseCSV(text.join('\n'), { parse: { str: d => d + d } });
       const d = { ...data(), str: ['aa', 'bb', 'cc'] };
       tableEqual(table, d, 'csv parsed data with custom parse');
+    });
+
+    it('skips empty fields when calling custom parsers', async () => {
+      for (const autoType of [true, false]) {
+        const calls = [];
+        const result = await parseCSV('checked\n1\n\n0\n""', {
+          autoType,
+          parse: { checked: value => {
+            calls.push(value);
+            return value === '1';
+          } }
+        });
+        assert.deepEqual(calls, ['1', '0']);
+        tableEqual(result, { checked: [true, null, false, null] });
+        tableEqual(result.derive({ checked: d => d.checked ?? false }), {
+          checked: [true, false, false, false]
+        });
+      }
     });
 
     it('parses delimited text with decimal option', async () => {
