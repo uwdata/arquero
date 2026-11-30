@@ -41,6 +41,12 @@ function fixedTests(name, parseFixed) {
       tableEqual(table, data(), 'fixed-width parsed data');
     });
 
+    it('generates a name for each remaining fixed-width column', async () => {
+      const table = await parseFixed('A0203\nB0508', { widths: [1, 2, 2], names: ['id'] });
+      assert.deepEqual(table.columnNames(), ['id', 'col2', 'col3']);
+      tableEqual(table, { id: ['A', 'B'], col2: [2, 5], col3: [3, 8] });
+    });
+
     it('infers types', async () => {
       async function check(msg, widths, values, test) {
         const d = (await parseFixed(values.join('\n'), { widths })).array('col1');

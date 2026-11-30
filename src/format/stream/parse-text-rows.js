@@ -87,7 +87,7 @@ function parseTextRowBatches(batches, options) {
   const values = repeat(n, () => []);
   let names = options.header !== false ? batch.shift() : options.names;
   names = names
-    ? names.length < n ? [...names, defaultNames(n, names.length)] : names
+    ? names.length < n ? names.concat(defaultNames(n, names.length)) : names
     : defaultNames(n);
 
   // transpose text rows into column arrays

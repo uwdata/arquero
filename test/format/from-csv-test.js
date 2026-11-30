@@ -77,6 +77,14 @@ function csvTests(name, parseCSV) {
       tableEqual(table, d, 'csv parsed data with no header');
     });
 
+    it('generates names for the remaining header-less columns', async () => {
+      const table = await parseCSV('A,2,03\nB,5,08', {
+        header: false, names: ['id'], parse: { col3: v => v }
+      });
+      assert.deepEqual(table.columnNames(), ['id', 'col2', 'col3']);
+      tableEqual(table, { id: ['A', 'B'], col2: [2, 5], col3: ['03', '08'] });
+    });
+
     it('parses delimited text with parse option', async () => {
       const table = await parseCSV(text.join('\n'), { parse: { str: d => d + d } });
       const d = { ...data(), str: ['aa', 'bb', 'cc'] };
