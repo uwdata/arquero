@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import tableEqual from '../table-equal.js';
-import { bin, op, table } from '../../src/index.js';
+import { bin, op, rolling, table } from '../../src/index.js';
 
 const {
   avg_rank, bins, corr, exp, log, log2, mean,
@@ -135,6 +135,54 @@ describe('rollup', () => {
       },
       'rollup data'
     );
+  });
+
+  it('returns numbers for bigint means, variances, and correlations', () => {
+    const dt = table({
+      x: [1n, 2n, 3n, 4n, 5n],
+      y: [2n, 4n, 6n, 8n, 10n]
+    }).rollup({
+      mean: op.mean('x'),
+      average: op.average('x'),
+      variance: op.variance('x'),
+      variancep: op.variancep('x'),
+      stdev: op.stdev('x'),
+      stdevp: op.stdevp('x'),
+      covariance: op.covariance('x', 'y'),
+      covariancep: op.covariancep('x', 'y'),
+      corr: op.corr('x', 'y')
+    });
+
+    const { corr, ...stats } = dt.objects()[0];
+    assert.deepStrictEqual(stats, {
+      mean: 3,
+      average: 3,
+      variance: 2.5,
+      variancep: 2,
+      stdev: Math.sqrt(2.5),
+      stdevp: Math.sqrt(2),
+      covariance: 5,
+      covariancep: 4
+    });
+    assert.ok(Math.abs(corr - 1) < 1e-12);
+  });
+
+  it('supports bigint statistics in sliding windows', () => {
+    const dt = table({
+      x: [1n, 2n, 3n, 4n],
+      y: [2n, 4n, 6n, 8n]
+    }).derive({
+      mean: rolling(op.mean('x'), [-1, 0]),
+      variance: rolling(op.variance('x'), [-1, 0]),
+      covariance: rolling(op.covariance('x', 'y'), [-1, 0])
+    }).select('mean', 'variance', 'covariance');
+
+    assert.deepStrictEqual(dt.objects(), [
+      { mean: 1, variance: undefined, covariance: undefined },
+      { mean: 1.5, variance: 0.5, covariance: 1 },
+      { mean: 2.5, variance: 0.5, covariance: 1 },
+      { mean: 3.5, variance: 0.5, covariance: 1 }
+    ]);
   });
 
   it('supports ordered tables', () => {

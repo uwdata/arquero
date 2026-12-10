@@ -230,10 +230,12 @@ export const aggregateFunctions = {
       init: s => s.mean = 0,
       value: s => s.valid ? s.mean : NULL,
       add: (s, v) => {
+        if (isBigInt(v)) v = Number(v);
         s.mean_d = v - s.mean;
         s.mean += s.mean_d / s.valid;
       },
       rem: (s, v) => {
+        if (isBigInt(v)) v = Number(v);
         s.mean_d = v - s.mean;
         s.mean -= s.valid ? s.mean_d / s.valid : s.mean;
       }
@@ -255,8 +257,14 @@ export const aggregateFunctions = {
     create: () => ({
       init:  s => s.dev = 0,
       value: s => s.valid > 1 ? s.dev / (s.valid - 1) : NULL,
-      add: (s, v) => s.dev += s.mean_d * (v - s.mean),
-      rem: (s, v) => s.dev -= s.mean_d * (v - s.mean)
+      add: (s, v) => {
+        if (isBigInt(v)) v = Number(v);
+        s.dev += s.mean_d * (v - s.mean);
+      },
+      rem: (s, v) => {
+        if (isBigInt(v)) v = Number(v);
+        s.dev -= s.mean_d * (v - s.mean);
+      }
     }),
     param: [1],
     req: ['mean']
@@ -339,6 +347,8 @@ export const aggregateFunctions = {
       },
       value: s => s.valid > 1 ? s.cov / (s.valid - 1) : NULL,
       add: (s, x, y) => {
+        if (isBigInt(x)) x = Number(x);
+        if (isBigInt(y)) y = Number(y);
         const dx = x - s.mean_x;
         const dy = y - s.mean_y;
         s.mean_x += dx / s.valid;
@@ -349,6 +359,8 @@ export const aggregateFunctions = {
         s.cov += dx * dy2;
       },
       rem: (s, x, y) => {
+        if (isBigInt(x)) x = Number(x);
+        if (isBigInt(y)) y = Number(y);
         const dx = x - s.mean_x;
         const dy = y - s.mean_y;
         s.mean_x -= s.valid ? dx / s.valid : s.mean_x;
