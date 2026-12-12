@@ -271,7 +271,7 @@ export const aggregateFunctions = {
         s.dev -= s.mean_d * (v - s.mean);
         // Rebuild if removal cancels most of the accumulated deviation.
         // Otherwise an outlier's rounding error can outlive the outlier.
-        if (s.valid <= 1 || !Number.isFinite(s.dev) || s.dev < 0.01 * dev) {
+        if (s.valid <= 1 || Number.isNaN(s.dev) || s.dev < 0.01 * dev) {
           rebuildVariance(s);
         }
       }
