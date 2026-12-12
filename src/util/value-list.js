@@ -28,6 +28,8 @@ export class ValueList {
   rem() {
     this._start += 1;
     this._sorted = null;
+    // Compact periodically so a moving window does not retain all past values.
+    if (this._start >= this._values.length / 2) this.values();
   }
 
   min() {

@@ -4,7 +4,7 @@ import { op, rolling, table } from '../../src/index.js';
 const { abs, lag, mean, median, rank, stdev } = op;
 
 describe('derive', () => {
-  for (const initial of [1e8, 1e10, -1e10]) {
+  for (const initial of [1e8, 1e10, -1e10, 1e160]) {
     for (const name of ['variance', 'variancep', 'stdev', 'stdevp']) {
       it(`rebuilds rolling ${name} after removing ${initial}`, () => {
         const x = [initial, 1, 2, 3, 4, 5, 6];
