@@ -20,6 +20,16 @@ function initProduct(s, value) {
   return s.product = value;
 }
 
+function rebuildVariance(s) {
+  const values = s.list.values();
+  s.mean = s.dev = 0;
+  for (let i = 0; i < values.length; ++i) {
+    const delta = values[i] - s.mean;
+    s.mean += delta / (i + 1);
+    s.dev += delta * (values[i] - s.mean);
+  }
+}
+
 /**
  * Initialize an aggregate operator.
  * @callback AggregateInit
@@ -256,10 +266,17 @@ export const aggregateFunctions = {
       init:  s => s.dev = 0,
       value: s => s.valid > 1 ? s.dev / (s.valid - 1) : NULL,
       add: (s, v) => s.dev += s.mean_d * (v - s.mean),
-      rem: (s, v) => s.dev -= s.mean_d * (v - s.mean)
+      rem: (s, v) => {
+        const dev = s.dev;
+        s.dev -= s.mean_d * (v - s.mean);
+        // Rebuild if removal cancels most of the accumulated deviation.
+        // Otherwise an outlier's rounding error can outlive the outlier.
+        if (s.valid <= 1 || s.dev < 0.01 * dev) rebuildVariance(s);
+      }
     }),
     param: [1],
-    req: ['mean']
+    req: ['mean'],
+    stream: ['array_agg']
   },
 
   /** @type {AggregateDef} */

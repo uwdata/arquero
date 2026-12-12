@@ -4,6 +4,44 @@ import { op, rolling, table } from '../../src/index.js';
 const { abs, lag, mean, median, rank, stdev } = op;
 
 describe('derive', () => {
+  for (const initial of [1e8, 1e10, -1e10]) {
+    for (const name of ['variance', 'variancep', 'stdev', 'stdevp']) {
+      it(`rebuilds rolling ${name} after removing ${initial}`, () => {
+        const x = [initial, 1, 2, 3, 4, 5, 6];
+        const result = table({ x }).derive({
+          v: rolling(op[name]('x'), [-4, 0])
+        }).array('v');
+        const variance = name.endsWith('p') ? 2 : 2.5;
+        const expected = name.startsWith('stdev') ? Math.sqrt(variance) : variance;
+        assert.deepEqual(result.slice(-2), [expected, expected]);
+      });
+    }
+  }
+
+  it('rebuilds rolling variance with missing values and separate partitions', () => {
+    const x = [1e10, 1, null, 2, 3, 4, 5, -1e10, 1, null, 2, 3, 4, 5];
+    const group = x.map((_, i) => Math.floor(i / 7));
+    const result = table({ x, group }).groupby('group').derive({
+      v: rolling(op.variancep('x'), [-5, 0])
+    }).array('v');
+    assert.equal(result[6], 2);
+    assert.equal(result[13], 2);
+  });
+
+  it('rebuilds rolling variance in a centered frame', () => {
+    const result = table({ x: [1e10, 1, 2, 3, 4, 5, 6] }).derive({
+      v: rolling(op.variancep('x'), [-2, 2])
+    }).array('v');
+    assert.deepEqual(result.slice(3, 5), [2, 2]);
+  });
+
+  it('rebuilds zero variance after an outlier leaves the frame', () => {
+    const result = table({ x: [1e10, 1, 1, 1, 1, 1, 1] }).derive({
+      v: rolling(op.variancep('x'), [-4, 0])
+    }).array('v');
+    assert.deepEqual(result.slice(-2), [0, 0]);
+  });
+
   it('creates new columns', () => {
     const data = {
       a: [1, 3, 5, 7],
