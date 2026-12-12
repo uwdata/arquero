@@ -376,7 +376,7 @@ table.cross(other, [['leftKey', 'leftVal'], ['rightVal']])
 <hr/><a id="join" href="#join">#</a>
 <em>table</em>.<b>join</b>(<i>other</i>[, <i>on</i>, <i>values</i>, <i>options</i>]) · [Source](https://github.com/uwdata/arquero/blob/master/src/verbs/join.js)
 
-Join two tables, extending the columns of one table with values from the *other* table. The current table is considered the "left" table in the join, and the new table input is considered the "right" table in the join. By default an [inner join](https://en.wikipedia.org/wiki/Join_%28SQL%29#Inner_join) is performed, removing all rows that do not match the join criteria. To perform left, right, or full outer joins, use the [join_left](#join_left}), [join_right](#join_right), or [join_full](#join_full) methods, or provide an *options* argument.
+Join two tables, extending the columns of one table with values from the *other* table. The current table is considered the "left" table in the join, and the new table input is considered the "right" table in the join. By default an [inner join](https://en.wikipedia.org/wiki/Join_%28SQL%29#Inner_join) is performed, removing all rows that do not match the join criteria. To perform left, right, or full outer joins, use the [join_left](#join_left), [join_right](#join_right), or [join_full](#join_full) methods, or provide an *options* argument.
 
 * *other*: The other (right) table to join with.
 * *on*: The join criteria for matching table rows. If unspecified, the values of all columns with matching names are compared. If array-valued, a two-element array should be provided, containing the columns to compare for the left and right tables, respectively. If a one-element array or a string value is provided, the same column names will be drawn from both tables. If function-valued, should be a two-table table expression that returns a boolean value. When providing a custom predicate, note that join key values can be arrays or objects, and that normal join semantics do not consider null or undefined values to be equal (that is, `null !== null`). Use the [op.equal](op#equal) function to handle these cases.
@@ -400,6 +400,18 @@ table.join(other, ['keyL', 'keyR'])
 table.join(other, (a, b) => op.equal(a.keyL, b.keyR))
 ```
 
+
+When joining CSV tables on an identifier, set a text parser for the key when loading both inputs. In these sample [orders](https://spreadsheettoapp.ai/examples/refund-reconciliation/orders.csv) and [payouts](https://spreadsheettoapp.ai/examples/refund-reconciliation/payouts-text.csv), numeric inference treats `000007` and `7` as the same key and rounds the adjacent IDs `9007199254740992` and `9007199254740993` to the same number.
+
+```js
+const csvOptions = { parse: { OrderID: String } };
+const orders = await aq.loadCSV('orders.csv', csvOptions);
+const payouts = await aq.loadCSV('payouts-text.csv', csvOptions);
+const matches = orders.join(payouts, 'OrderID');
+matches.numRows(); // 5
+```
+
+These files produce nine rows with the default parser on both sides and zero matches when the text parser is used on only one input. The custom parser applies to `OrderID`, so the amount columns can still be inferred as numbers.
 
 <hr/><a id="join_left" href="#join_left">#</a>
 <em>table</em>.<b>join_left</b>(<i>other</i>[, <i>on</i>, <i>values</i>, <i>options</i>]) · [Source](https://github.com/uwdata/arquero/blob/master/src/table/ColumnTable.js)
