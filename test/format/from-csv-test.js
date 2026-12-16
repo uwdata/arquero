@@ -31,6 +31,32 @@ csvTests(
   (csv, opt) => fromCSVStream(textStream(csv, 65_536), opt)
 );
 
+describe('fromCSVStream type inference', () => {
+  it('samples the first data row when the header is in a separate chunk', async () => {
+    const text = 'id\n17\n23';
+    const options = { autoMax: 1 };
+    const table = await fromCSVStream(textStream(text, 3), options);
+
+    assert.deepStrictEqual(table.array('id'), [17, 23]);
+  });
+
+  it('samples every requested data row with a header', async () => {
+    const text = 'price\n1\nN/A';
+    const options = { autoMax: 2 };
+    const table = await fromCSVStream(textStream(text, 3), options);
+
+    assert.deepStrictEqual(table.array('price'), ['1', 'N/A']);
+  });
+
+  it('samples only the requested data rows without a header', async () => {
+    const text = '12\nAB\n';
+    const options = { autoMax: 1, header: false };
+    const table = await fromCSVStream(textStream(text, 3), options);
+
+    assert.deepStrictEqual(table.array('col1'), [12, NaN]);
+  });
+});
+
 function csvTests(name, parseCSV) {
   describe(name, () => {
     it('parses delimited text', async () => {

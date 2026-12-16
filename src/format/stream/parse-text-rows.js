@@ -43,11 +43,12 @@ export async function parseTextRowsStream(input, transformers, options = {}) {
   const stream = pipelineStream(input, transformers);
 
   // pull batches from stream to meet type inference needs
-  const automax = +options.autoMax || 1000;
+  const headerRows = options.header === false ? 0 : 1;
+  const sampleSize = (+options.autoMax || 1000) + headerRows;
   const iter = streamIterator(stream);
   const init = [];
   let size = 0;
-  while (size < automax) {
+  while (size < sampleSize) {
     const next = await iter.next();
     const batch = next.value;
     if (batch?.length > 0) {
