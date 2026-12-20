@@ -42,6 +42,12 @@ describe('fromArrow', () => {
     assert.ok(dt.column('y').keyFor, 'create dictionary column with nulls');
   });
 
+  it('respects dictionary null bitmap offsets in Apache Arrow slices', () => {
+    const at = arrowTable({ v: ['a', null, 'b', 'b', null, 'a'] });
+    const slices = at.slice(0, 1).concat(at.slice(2));
+    assert.deepStrictEqual(fromArrow(slices).array('v'), ['a', 'b', 'b', null, 'a']);
+  });
+
   it('can select Apache Arrow columns', () => {
     const data = {
       u: [1, 2, 3, 4, 5],
@@ -90,6 +96,14 @@ describe('fromArrow', () => {
     tableEqual(dt, data, 'arrow data');
     assert.ok(dt.column('x').keyFor, 'create dictionary column without nulls');
     assert.ok(dt.column('y').keyFor, 'create dictionary column with nulls');
+  });
+
+  it('keeps dictionary nulls within each Flechette batch', () => {
+    const v = ['a', null, 'b', null, null, null, 'a', 'b', 'a', 'b'];
+    for (const maxBatchRows of [3, 8]) {
+      const at = toArrow(table({ v }), { maxBatchRows });
+      assert.deepStrictEqual(fromArrow(at).array('v'), v);
+    }
   });
 
   it('can select Flechette Arrow columns', () => {
