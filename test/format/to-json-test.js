@@ -77,6 +77,15 @@ describe('toJSON', () => {
     );
   });
 
+  it('escapes column names', () => {
+    const cols = { 'say "hi"': [1], 'a\\b': [2], 'c\nd': [3] };
+    const dt = new ColumnTable(cols);
+    const row = { 'say "hi"': 1, 'a\\b': 2, 'c\nd': 3 };
+    assert.deepEqual(JSON.parse(toJSON(dt, { type: 'columns' })), cols, 'columns');
+    assert.deepEqual(JSON.parse(toJSON(dt, { type: 'rows' })), [row], 'rows');
+    assert.deepEqual(JSON.parse(toJSON(dt, { type: 'ndjson' })), row, 'ndjson');
+  });
+
   it('formats newline-delimited JSON rows', () => {
     const dt = new ColumnTable(data());
     assert.equal(toJSON(dt, { type: 'ndjson' }), ndText, 'json nd text');

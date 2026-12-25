@@ -75,7 +75,7 @@ function toColumns(table, names, format, scan) {
 
 function toRows(table, names, format, scan, nd = false) {
   const n = names.length;
-  const keys = names.map(name => `"${name}":`);
+  const keys = names.map(name => `${JSON.stringify(name)}:`);
   const cols = names.map(name => table.column(name));
 
   const finish = nd ? o => o.replaceAll('\n', '') : identity;
