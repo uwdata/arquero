@@ -111,7 +111,7 @@ function dictionary(column) {
  */
 function dictKeys(data, length, nulls, size) {
   const v = data.length > 1 || nulls
-    ? flatten(data, length)
+    ? flatten(data, length, nulls ? size : null)
     : data[0].values;
   return nulls ? nullKeys(data, v, size) : v;
 }
@@ -119,9 +119,12 @@ function dictKeys(data, length, nulls, size) {
 /**
  * Flatten Arrow column chunks into a single array.
  */
-function flatten(data, length) {
+function flatten(data, length, nullKey) {
   const type = data[0].values.constructor;
-  const array = new type(length);
+  // Keep the source index type unless the extra null key would wrap.
+  const array = nullKey != null && type.of(nullKey)[0] !== nullKey
+    ? new Uint32Array(length)
+    : new type(length);
   const n = data.length;
   for (let i = 0, idx = 0, len; i < n; ++i) {
     len = data[i].length;
@@ -134,29 +137,27 @@ function flatten(data, length) {
 /**
  * Encode null values as an additional dictionary key.
  * Returns a new key array with null values added.
- * TODO: safeguard against integer overflow?
  */
 function nullKeys(data, keys, key) {
   // iterate over null bitmaps, encode null values as key
   const n = data.length;
-  for (let i = 0, idx = 0, byte; i < n; ++i) {
+  for (let i = 0, idx = 0; i < n; ++i) {
     const batch = data[i];
-    const { length } = batch;
+    const { length, offset = 0 } = batch;
     // support both flechette and arrow-js
     const validity = batch.validity ?? batch.nullBitmap;
-    const m = length >> 3;
-    if (validity && validity.length) {
-      for (let j = 0; j <= m; ++j) {
-        if ((byte = validity[j]) !== 255) {
-          const base = idx + (j << 3);
-          if ((byte & (1 << 0)) === 0) keys[base + 0] = key;
-          if ((byte & (1 << 1)) === 0) keys[base + 1] = key;
-          if ((byte & (1 << 2)) === 0) keys[base + 2] = key;
-          if ((byte & (1 << 3)) === 0) keys[base + 3] = key;
-          if ((byte & (1 << 4)) === 0) keys[base + 4] = key;
-          if ((byte & (1 << 5)) === 0) keys[base + 5] = key;
-          if ((byte & (1 << 6)) === 0) keys[base + 6] = key;
-          if ((byte & (1 << 7)) === 0) keys[base + 7] = key;
+    if (batch.nullCount === length) {
+      keys.fill(key, idx, idx + length);
+    } else if (validity && validity.length) {
+      // Arrow slices share the original bitmap. Ignore bits outside this batch.
+      const m = Math.ceil((offset + length) / 8);
+      for (let j = Math.floor(offset / 8); j < m; ++j) {
+        let nulls = validity[j] ^ 255;
+        while (nulls) {
+          const bit = 31 - Math.clz32(nulls);
+          const row = j * 8 + bit - offset;
+          if (row >= 0 && row < length) keys[idx + row] = key;
+          nulls ^= 1 << bit;
         }
       }
     }
