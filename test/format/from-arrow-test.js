@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { tableFromArrays } from 'apache-arrow';
 import tableEqual from '../table-equal.js';
 import { fromArrow, not, table, toArrow } from '../../src/index.js';
-import { Type, utf8 } from '@uwdata/flechette';
+import { Type, dictionary, int8, uint32, uint8, utf8 } from '@uwdata/flechette';
 
 function arrowTable(data) {
   return tableFromArrays(data);
@@ -104,6 +104,25 @@ describe('fromArrow', () => {
       const at = toArrow(table({ v }), { maxBatchRows });
       assert.deepStrictEqual(fromArrow(at).array('v'), v);
     }
+  });
+
+  it('reserves a null key when all dictionary indices are in use', () => {
+    for (const [indices, size] of [[int8(), 128], [uint8(), 256]]) {
+      const v = Array.from({ length: size }, (_, i) => String(i));
+      v.push(null);
+      const types = { v: dictionary(utf8(), indices) };
+      const dt = fromArrow(toArrow(table({ v }), { types, maxBatchRows: 64 }));
+      assert.deepStrictEqual(dt.array('v'), v);
+      const counts = dt.groupby('v').count();
+      assert.strictEqual(counts.filter(d => d.v === null).get('count'), 1);
+    }
+  });
+
+  it('keeps the source index type when the null key fits', () => {
+    const types = { v: dictionary(utf8(), uint32()) };
+    const arrow = toArrow(table({ v: ['a', null, 'b'] }), { types });
+    const { keys } = fromArrow(arrow).groupby('v').groups();
+    assert.deepStrictEqual(keys, new Uint32Array([0, 2, 1]));
   });
 
   it('can select Flechette Arrow columns', () => {

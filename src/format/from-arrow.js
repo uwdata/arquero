@@ -111,7 +111,7 @@ function dictionary(column) {
  */
 function dictKeys(data, length, nulls, size) {
   const v = data.length > 1 || nulls
-    ? flatten(data, length)
+    ? flatten(data, length, nulls ? size : null)
     : data[0].values;
   return nulls ? nullKeys(data, v, size) : v;
 }
@@ -119,9 +119,12 @@ function dictKeys(data, length, nulls, size) {
 /**
  * Flatten Arrow column chunks into a single array.
  */
-function flatten(data, length) {
+function flatten(data, length, nullKey) {
   const type = data[0].values.constructor;
-  const array = new type(length);
+  // Keep the source index type unless the extra null key would wrap.
+  const array = nullKey != null && type.of(nullKey)[0] !== nullKey
+    ? new Uint32Array(length)
+    : new type(length);
   const n = data.length;
   for (let i = 0, idx = 0, len; i < n; ++i) {
     len = data[i].length;
@@ -134,7 +137,6 @@ function flatten(data, length) {
 /**
  * Encode null values as an additional dictionary key.
  * Returns a new key array with null values added.
- * TODO: safeguard against integer overflow?
  */
 function nullKeys(data, keys, key) {
   // iterate over null bitmaps, encode null values as key
