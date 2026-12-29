@@ -90,7 +90,7 @@ function transforms({
   const breaks = positions || widths.map(w => [p, p += w]);
   return [
     textLineTransformer(),
-    lineFilterTransformer(skip, comment, row => row[0]),
+    lineFilterTransformer(skip, comment),
     fixedTextTransformer(breaks)
   ];
 }

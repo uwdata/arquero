@@ -87,6 +87,13 @@ function fixedTests(name, parseFixed) {
       );
     });
 
+    it('matches the full comment prefix before splitting fields', async () => {
+      const table = await parseFixed('// skip\n/1\nA2', {
+        widths: [1, 1], names: ['a', 'b'], comment: '//'
+      });
+      tableEqual(table, { a: ['/', 'A'], b: [1, 2] });
+    });
+
     it('parses text with skip options', async () => {
       const text = '# line 1\n# line 2\n12\n34';
       const data = { a: [1, 3], b: [2, 4] };
